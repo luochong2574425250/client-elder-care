@@ -113,4 +113,21 @@ export const deleteSpecialCareTask = (taskId) => {
     url: `/nurse/special-care/${taskId}`,
     method: 'delete'
   })
-} 
+}
+
+// 添加护理记录
+export const addCareRecord = (data) => {
+  return request({
+    url: '/nurse/records',
+    method: 'post',
+    data
+  })
+}
+
+// 获取老人选项列表
+export const getElderlyOptions = () => {
+  return request({
+    url: '/elderly/options',
+    method: 'get'
+  })
+}

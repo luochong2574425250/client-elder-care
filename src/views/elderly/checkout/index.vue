@@ -1,39 +1,74 @@
 <template>
   <div class="checkout-container">
-    <!-- 1. 退住流程导航 -->
-    <div class="process-nav">
-      <el-steps :active="currentStep" finish-status="success">
-        <el-step 
-          v-for="(step, index) in processSteps" 
+    <!-- 页面头部 -->
+    <div class="page-header">
+      <div class="header-content">
+        <div class="header-left">
+          <h2 class="page-title">
+            <el-icon class="title-icon"><House /></el-icon>
+            退住管理
+          </h2>
+          <p class="page-description">办理老人退住手续，处理相关事务</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 退住流程导航 -->
+    <el-card class="process-nav-card" shadow="never">
+      <template #header>
+        <div class="card-header">
+          <el-icon class="header-icon"><List /></el-icon>
+          <span class="header-title">退住流程</span>
+        </div>
+      </template>
+      <el-steps :active="currentStep" finish-status="success" class="modern-steps">
+        <el-step
+          v-for="(step, index) in processSteps"
           :key="index"
           :title="step.title"
           :description="step.description"
           :status="step.status"
         />
       </el-steps>
-    </div>
+    </el-card>
 
-    <el-row :gutter="20" class="main-content">
-      <!-- 2. 退住申请登记区 -->
+    <el-row :gutter="24" class="main-content">
+      <!-- 退住申请登记区 -->
       <el-col :span="8">
-        <div class="register-panel">
+        <el-card class="register-panel" shadow="never">
+          <template #header>
+            <div class="card-header">
+              <el-icon class="header-icon"><User /></el-icon>
+              <span class="header-title">选择退住老人</span>
+            </div>
+          </template>
+
           <div class="search-box">
             <el-input
               v-model="searchKeyword"
               placeholder="搜索姓名/房间号/身份证号"
-              prefix-icon="el-icon-search"
+              :prefix-icon="Search"
               clearable
+              class="modern-input"
             />
           </div>
 
           <div class="elderly-card" v-if="selectedElderly">
-            <el-card>
+            <el-card class="elderly-info-card" shadow="hover">
               <div class="elderly-info">
-                <el-avatar :size="64" :src="selectedElderly.avatar"></el-avatar>
+                <el-avatar :size="64" :src="selectedElderly.avatar" class="elderly-avatar">
+                  <el-icon><User /></el-icon>
+                </el-avatar>
                 <div class="info-content">
-                  <h3>{{ selectedElderly.name }}</h3>
-                  <p>房间号：{{ selectedElderly.roomNumber }}</p>
-                  <p>入住时长：{{ selectedElderly.stayDuration }}</p>
+                  <h3 class="elderly-name">{{ selectedElderly.name }}</h3>
+                  <div class="info-item">
+                    <el-icon class="info-icon"><House /></el-icon>
+                    <span>房间号：{{ selectedElderly.roomNumber }}</span>
+                  </div>
+                  <div class="info-item">
+                    <el-icon class="info-icon"><Calendar /></el-icon>
+                    <span>入住时长：{{ selectedElderly.stayDuration }}</span>
+                  </div>
                 </div>
               </div>
 
@@ -166,27 +201,42 @@
   </div>
 </template>
 
-<script>
+<script setup>
+import { ref, reactive, onMounted, markRaw } from 'vue'
+import { ElMessage } from 'element-plus'
+import {
+  House,
+  List,
+  User,
+  Search,
+  Calendar
+} from '@element-plus/icons-vue'
 import * as echarts from 'echarts'
 
-export default {
-  name: 'ElderlyCheckout',
-  data() {
-    return {
-      currentStep: 0,
-      processSteps: [
-        { title: '申请登记', description: '填写基本信息', status: 'process' },
-        { title: '健康评估', description: '评估健康状况', status: 'wait' },
-        { title: '财务结算', description: '费用结算确认', status: 'wait' },
-        { title: '物品清点', description: '物品交接确认', status: 'wait' },
-        { title: '完成退住', description: '档案状态变更', status: 'wait' }
-      ],
-      searchKeyword: '',
-      selectedElderly: null,
-      checkoutForm: {
-        type: 1,
-        reason: ''
-      },
+// 将图标组件标记为非响应式
+const icons = {
+  House: markRaw(House),
+  List: markRaw(List),
+  User: markRaw(User),
+  Search: markRaw(Search),
+  Calendar: markRaw(Calendar)
+}
+
+const currentStep = ref(0)
+const processSteps = ref([
+  { title: '申请登记', description: '填写基本信息', status: 'process' },
+  { title: '健康评估', description: '评估健康状况', status: 'wait' },
+  { title: '财务结算', description: '费用结算确认', status: 'wait' },
+  { title: '物品清点', description: '物品交接确认', status: 'wait' },
+  { title: '完成退住', description: '档案状态变更', status: 'wait' }
+])
+
+const searchKeyword = ref('')
+const selectedElderly = ref(null)
+const checkoutForm = reactive({
+  type: 1,
+  reason: ''
+})
       activeCollapse: ['health'],
       healthFiles: [],
       healthForm: {
@@ -267,47 +317,162 @@ export default {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
 .checkout-container {
   padding: 20px;
+  background: #f5f7fa;
+  min-height: 100vh;
 }
 
-.process-nav {
-  margin-bottom: 20px;
-  padding: 20px;
-  background: #fff;
-  border-radius: 4px;
-  box-shadow: 0 2px 12px 0 rgba(0,0,0,0.1);
+// 页面头部样式
+.page-header {
+  margin-bottom: 24px;
+
+  .header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+
+    .header-left {
+      .page-title {
+        display: flex;
+        align-items: center;
+        margin: 0 0 8px 0;
+        font-size: 24px;
+        font-weight: 600;
+        color: #303133;
+
+        .title-icon {
+          margin-right: 12px;
+          color: #409eff;
+        }
+      }
+
+      .page-description {
+        margin: 0;
+        color: #909399;
+        font-size: 14px;
+      }
+    }
+  }
+}
+
+// 流程导航卡片
+.process-nav-card {
+  margin-bottom: 24px;
+  border-radius: 12px;
+  overflow: hidden;
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: #303133;
+
+    .header-icon {
+      color: #409eff;
+    }
+  }
+
+  .modern-steps {
+    margin-top: 20px;
+  }
 }
 
 .main-content {
-  margin-bottom: 20px;
+  margin-bottom: 100px;
 }
 
-.register-panel, .process-panel {
-  background: #fff;
-  padding: 20px;
-  border-radius: 4px;
-  box-shadow: 0 2px 12px 0 rgba(0,0,0,0.1);
+// 注册面板样式
+.register-panel {
+  border-radius: 12px;
+  overflow: hidden;
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: #303133;
+
+    .header-icon {
+      color: #67c23a;
+    }
+  }
+
+  .search-box {
+    margin-bottom: 20px;
+
+    .modern-input {
+      border-radius: 8px;
+
+      :deep(.el-input__wrapper) {
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+
+        &:hover {
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+      }
+    }
+  }
+}
+
+// 老人信息卡片
+.elderly-card {
+  margin-bottom: 20px;
+
+  .elderly-info-card {
+    border-radius: 12px;
+    transition: all 0.3s ease;
+
+    &:hover {
+      transform: translateY(-2px);
+    }
+  }
 }
 
 .elderly-info {
   display: flex;
-  align-items: center;
-  margin-bottom: 20px;
+  align-items: flex-start;
+  gap: 16px;
+
+  .elderly-avatar {
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+
+  .info-content {
+    flex: 1;
+
+    .elderly-name {
+      margin: 0 0 12px 0;
+      font-size: 18px;
+      font-weight: 600;
+      color: #303133;
+    }
+
+    .info-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      color: #606266;
+
+      .info-icon {
+        color: #409eff;
+        font-size: 16px;
+      }
+    }
+  }
 }
 
-.info-content {
-  margin-left: 20px;
-}
-
-.info-content h3 {
-  margin: 0 0 10px 0;
-}
-
-.info-content p {
-  margin: 5px 0;
-  color: #666;
+.process-panel {
+  border-radius: 12px;
+  overflow: hidden;
 }
 
 .warning-text {
@@ -323,8 +488,8 @@ export default {
   margin-top: 20px;
   background: #fff;
   padding: 20px;
-  border-radius: 4px;
-  box-shadow: 0 2px 12px 0 rgba(0,0,0,0.1);
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
 }
 
 .action-bar {
@@ -334,8 +499,9 @@ export default {
   right: 0;
   padding: 20px;
   background: #fff;
-  box-shadow: 0 -2px 12px 0 rgba(0,0,0,0.1);
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.1);
   text-align: center;
   z-index: 100;
+  border-top: 1px solid #ebeef5;
 }
-</style> 
+</style>

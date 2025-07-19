@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>设置管理员角色</title>
+</head>
+<body>
+    <h1>设置管理员角色</h1>
+    <button onclick="setAdmin()">设置为管理员</button>
+    <button onclick="setCaregiver()">设置为护工</button>
+    <button onclick="checkRole()">检查当前角色</button>
+    <button onclick="goToDashboard()">进入系统</button>
+    
+    <div id="result"></div>
+    
+    <script>
+        function setAdmin() {
+            localStorage.setItem('token', 'admin-token-123')
+            localStorage.setItem('userRole', 'admin')
+            localStorage.setItem('userId', '1')
+            document.getElementById('result').innerHTML = '已设置为管理员角色'
+        }
+        
+        function setCaregiver() {
+            localStorage.setItem('token', 'caregiver-token-123')
+            localStorage.setItem('userRole', 'caregiver')
+            localStorage.setItem('userId', '2')
+            document.getElementById('result').innerHTML = '已设置为护工角色'
+        }
+        
+        function checkRole() {
+            const role = localStorage.getItem('userRole')
+            const token = localStorage.getItem('token')
+            const userId = localStorage.getItem('userId')
+            document.getElementById('result').innerHTML = `当前角色: ${role}, Token: ${token}, UserId: ${userId}`
+        }
+        
+        function goToDashboard() {
+            window.location.href = '/dashboard'
+        }
+    </script>
+</body>
+</html>

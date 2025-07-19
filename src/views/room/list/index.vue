@@ -1,10 +1,34 @@
 <template>
   <div class="room-list-container">
+    <!-- 页面头部 -->
+    <div class="page-header">
+      <div class="header-content">
+        <div class="header-left">
+          <h2 class="page-title">
+            <el-icon class="title-icon"><House /></el-icon>
+            房间管理
+          </h2>
+          <p class="page-description">管理养老院房间信息，监控房间状态和入住情况</p>
+        </div>
+        <div class="header-right">
+          <el-button type="primary" @click="handleAdd" :icon="icons.Plus">
+            添加房间
+          </el-button>
+        </div>
+      </div>
+    </div>
+
     <!-- 搜索表单 -->
-    <el-card class="search-card">
-      <el-form :model="searchForm" inline>
+    <el-card class="search-card" shadow="never">
+      <template #header>
+        <div class="card-header">
+          <el-icon class="header-icon"><Search /></el-icon>
+          <span class="header-title">筛选条件</span>
+        </div>
+      </template>
+      <el-form :model="searchForm" inline class="search-form">
         <el-form-item label="房间类型">
-          <el-select v-model="searchForm.roomType" placeholder="请选择房间类型" clearable>
+          <el-select v-model="searchForm.roomType" placeholder="请选择房间类型" clearable class="form-select">
             <el-option label="单人间" :value="1" />
             <el-option label="双人间" :value="2" />
             <el-option label="三人间" :value="3" />
@@ -12,7 +36,7 @@
           </el-select>
         </el-form-item>
         <el-form-item label="房间状态">
-          <el-select v-model="searchForm.status" placeholder="请选择房间状态" clearable>
+          <el-select v-model="searchForm.status" placeholder="请选择房间状态" clearable class="form-select">
             <el-option label="空闲" :value="0" />
             <el-option label="已入住" :value="1" />
             <el-option label="维护中" :value="2" />
@@ -20,40 +44,87 @@
           </el-select>
         </el-form-item>
         <el-form-item label="楼层">
-          <el-input-number v-model="searchForm.floorNumber" :min="1" :max="20" placeholder="请输入楼层" />
+          <el-input-number v-model="searchForm.floorNumber" :min="1" :max="20" placeholder="请输入楼层" class="form-number" />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="handleSearch">搜索</el-button>
-          <el-button @click="resetSearch">重置</el-button>
+          <el-button type="primary" @click="handleSearch" :icon="icons.Search">搜索</el-button>
+          <el-button @click="resetSearch" :icon="icons.Refresh">重置</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
-    <!-- 操作按钮 -->
-    <div class="operation-buttons">
-      <el-button type="primary" @click="handleAdd">添加房间</el-button>
-    </div>
-
     <!-- 房间列表表格 -->
-    <el-card>
-      <el-table :data="roomList" border style="width: 100%">
-        <el-table-column prop="id" label="房间ID" width="80" />
-        <el-table-column prop="roomNumber" label="房间号" width="100" />
-        <el-table-column prop="floorNumber" label="楼层" width="80" />
-        <el-table-column prop="roomType" label="房间类型" width="100">
-          <template #default="{ row }">
-            {{ getRoomTypeText(row.roomType) }}
+    <el-card class="table-card" shadow="never">
+      <template #header>
+        <div class="card-header">
+          <el-icon class="header-icon"><Grid /></el-icon>
+          <span class="header-title">房间列表</span>
+          <el-tag class="total-tag" type="info">共 {{ total }} 个房间</el-tag>
+        </div>
+      </template>
+
+      <el-table
+        :data="roomList"
+        class="modern-table"
+        style="width: 100%"
+        :header-cell-style="{ background: '#fafafa', color: '#606266' }"
+      >
+        <el-table-column label="序号" width="70" align="center">
+          <template #default="scope">
+            <div class="index-cell">
+              {{ (pageNum - 1) * pageSize + scope.$index + 1 }}
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" width="100">
+
+        <el-table-column prop="roomNumber" label="房间号" width="120" align="center">
           <template #default="{ row }">
-            <el-tag :type="getStatusType(row)">
+            <div class="room-number">
+              <el-icon class="room-icon"><House /></el-icon>
+              <span>{{ row.roomNumber }}</span>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column prop="floorNumber" label="楼层" width="100" align="center">
+          <template #default="{ row }">
+            <el-tag type="info" size="small">{{ row.floorNumber }}F</el-tag>
+          </template>
+        </el-table-column>
+
+        <el-table-column prop="roomType" label="房间类型" width="120" align="center">
+          <template #default="{ row }">
+            <el-tag :type="getRoomTypeTag(row.roomType)">
+              {{ getRoomTypeText(row.roomType) }}
+            </el-tag>
+          </template>
+        </el-table-column>
+
+        <el-table-column prop="status" label="状态" width="120" align="center">
+          <template #default="{ row }">
+            <el-tag :type="getStatusType(row)" size="small">
               {{ getStatusText(row) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="maxCapacity" label="容量" width="80" />
-        <el-table-column prop="currentOccupancy" label="当前入住人数" width="120" />
+
+        <el-table-column label="入住情况" width="150" align="center">
+          <template #default="{ row }">
+            <div class="occupancy-info">
+              <div class="occupancy-text">
+                <span class="current">{{ row.currentOccupancy || 0 }}</span>
+                <span class="separator">/</span>
+                <span class="max">{{ row.maxCapacity }}</span>
+              </div>
+              <el-progress
+                :percentage="Math.round(((row.currentOccupancy || 0) / row.maxCapacity) * 100)"
+                :show-text="false"
+                size="small"
+                :color="getOccupancyColor(row)"
+              />
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column prop="monthlyPrice" label="月租金" width="100">
           <template #default="{ row }">
             ¥{{ row.monthlyPrice }}
@@ -156,9 +227,29 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, markRaw } from 'vue'
 import { ElMessage } from 'element-plus'
+import {
+  House,
+  Search,
+  Refresh,
+  Plus,
+  Grid,
+  Edit,
+  Setting
+} from '@element-plus/icons-vue'
 import { getRoomList, addRoom, updateRoomStatus } from '@/api/room'
+
+// 将图标组件标记为非响应式
+const icons = {
+  House: markRaw(House),
+  Search: markRaw(Search),
+  Refresh: markRaw(Refresh),
+  Plus: markRaw(Plus),
+  Grid: markRaw(Grid),
+  Edit: markRaw(Edit),
+  Setting: markRaw(Setting)
+}
 
 // 搜索表单
 const searchForm = reactive({
@@ -246,6 +337,26 @@ const getCareLevelText = (level) => {
     3: '三级护理'
   }
   return levels[level] || '未知'
+}
+
+// 获取房间类型标签类型
+const getRoomTypeTag = (type) => {
+  const tagMap = {
+    1: 'success',
+    2: 'primary',
+    3: 'warning',
+    4: 'danger'
+  }
+  return tagMap[type] || 'info'
+}
+
+// 获取入住率颜色
+const getOccupancyColor = (row) => {
+  const rate = ((row.currentOccupancy || 0) / row.maxCapacity) * 100
+  if (rate === 0) return '#909399'
+  if (rate <= 50) return '#67c23a'
+  if (rate <= 80) return '#e6a23c'
+  return '#f56c6c'
 }
 
 // 搜索
@@ -365,23 +476,143 @@ onMounted(() => {
 })
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
 .room-list-container {
   padding: 20px;
+  background: #f5f7fa;
+  min-height: 100vh;
 }
 
+// 页面头部样式
+.page-header {
+  margin-bottom: 24px;
+
+  .header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+
+    .header-left {
+      .page-title {
+        display: flex;
+        align-items: center;
+        margin: 0 0 8px 0;
+        font-size: 24px;
+        font-weight: 600;
+        color: #303133;
+
+        .title-icon {
+          margin-right: 12px;
+          color: #409eff;
+        }
+      }
+
+      .page-description {
+        margin: 0;
+        color: #909399;
+        font-size: 14px;
+      }
+    }
+  }
+}
+
+// 卡片头部样式
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: #303133;
+
+  .header-icon {
+    color: #409eff;
+  }
+
+  .total-tag {
+    margin-left: auto;
+  }
+}
+
+// 搜索卡片样式
 .search-card {
-  margin-bottom: 20px;
+  margin-bottom: 24px;
+  border-radius: 12px;
+  overflow: hidden;
+
+  .search-form {
+    .form-select, .form-number {
+      width: 160px;
+
+      :deep(.el-input__wrapper) {
+        border-radius: 8px;
+        transition: all 0.3s ease;
+
+        &:hover {
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+      }
+    }
+  }
 }
 
-.operation-buttons {
-  margin-bottom: 20px;
+// 表格卡片样式
+.table-card {
+  border-radius: 12px;
+  overflow: hidden;
+
+  .modern-table {
+    .index-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      background: #f0f9ff;
+      color: #409eff;
+      border-radius: 50%;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .room-number {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      justify-content: center;
+
+      .room-icon {
+        color: #409eff;
+      }
+    }
+
+    .occupancy-info {
+      .occupancy-text {
+        font-size: 14px;
+        margin-bottom: 4px;
+
+        .current {
+          color: #409eff;
+          font-weight: 600;
+        }
+
+        .separator {
+          color: #909399;
+          margin: 0 4px;
+        }
+
+        .max {
+          color: #606266;
+        }
+      }
+    }
+  }
 }
 
 .pagination-container {
-  margin-top: 20px;
+  margin-top: 24px;
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
+  padding: 20px 0;
 }
 
 .dialog-footer {
@@ -389,4 +620,36 @@ onMounted(() => {
   justify-content: flex-end;
   gap: 10px;
 }
-</style> 
+
+// 响应式设计
+@media (max-width: 768px) {
+  .room-list-container {
+    padding: 12px;
+  }
+
+  .page-header {
+    .header-content {
+      flex-direction: column;
+      gap: 16px;
+
+      .header-right {
+        width: 100%;
+
+        .el-button {
+          width: 100%;
+        }
+      }
+    }
+  }
+
+  .search-form {
+    .el-form-item {
+      margin-bottom: 16px;
+
+      .form-select, .form-number {
+        width: 100%;
+      }
+    }
+  }
+}
+</style>

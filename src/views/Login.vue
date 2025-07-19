@@ -94,8 +94,9 @@ const loginFormRef = ref()
 
 //定义角色选项
 const roleOptions = [
+    { label: '管理员', value: 'admin' },
     { label: '护工', value: 'caregiver' },
-    { label: '管理员', value: 'admin' }
+    { label: '护理主管', value: 'care_planner' }
 ]
 
 //注册方法
@@ -362,26 +363,26 @@ onMounted(() => {
 
     .floating-icon {
         position: absolute;
-        font-size: 32px;
-        opacity: 0.3;
+        font-size: 28px;
+        opacity: 0.25;
         animation: float 6s ease-in-out infinite;
         user-select: none;
 
         &.icon-1 {
-            top: 20%;
-            left: 10%;
+            top: 15%;
+            left: 5%;
             animation-delay: 0s;
         }
 
         &.icon-2 {
-            top: 60%;
-            right: 15%;
+            top: 70%;
+            right: 10%;
             animation-delay: 2s;
         }
 
         &.icon-3 {
-            bottom: 30%;
-            left: 20%;
+            bottom: 15%;
+            left: 15%;
             animation-delay: 4s;
         }
     }
@@ -394,25 +395,25 @@ onMounted(() => {
 
 // 左侧信息面板
 .info-panel {
-    flex: 1;
+    flex: 1.2;
     display: flex;
     align-items: center;
-    justify-content: center;
-    padding: 60px;
+    justify-content: flex-start;
+    padding: 60px 40px 60px 80px;
     position: relative;
     z-index: 3;
 
     .brand-info {
-        max-width: 500px;
-        text-align: center;
+        max-width: 450px;
+        text-align: left;
 
         .logo-section {
-            margin-bottom: 60px;
+            margin-bottom: 50px;
 
             .logo-icon {
                 width: 80px;
                 height: 80px;
-                margin: 0 auto 20px;
+                margin: 0 0 20px 0;
                 background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
                 border-radius: 50%;
                 display: flex;
@@ -444,30 +445,33 @@ onMounted(() => {
         .features {
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            gap: 18px;
 
             .feature-item {
                 display: flex;
                 align-items: center;
-                justify-content: center;
-                gap: 12px;
-                padding: 15px 25px;
-                background: rgba(255, 255, 255, 0.8);
-                border-radius: 25px;
+                justify-content: flex-start;
+                gap: 15px;
+                padding: 18px 25px;
+                background: rgba(255, 255, 255, 0.85);
+                border-radius: 20px;
                 color: var(--text-primary);
                 font-size: 16px;
                 font-weight: 500;
                 box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
                 transition: all 0.3s ease;
                 user-select: none;
+                backdrop-filter: blur(5px);
 
                 .feature-icon {
-                    font-size: 20px;
+                    font-size: 22px;
+                    min-width: 22px;
                 }
 
                 &:hover {
                     transform: translateY(-2px);
                     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+                    background: rgba(255, 255, 255, 0.9);
                 }
             }
         }
@@ -482,11 +486,11 @@ onMounted(() => {
 
 // 右侧登录面板
 .login-panel {
-    width: 480px;
+    flex: 0 0 420px;
     display: flex;
     align-items: center;
-    justify-content: center;
-    padding: 40px;
+    justify-content: flex-start;
+    padding: 40px 60px 40px 20px;
     position: relative;
     z-index: 3;
 
@@ -643,11 +647,13 @@ onMounted(() => {
 @media (max-width: 1024px) {
     .login-container {
         .info-panel {
-            padding: 40px;
+            padding: 40px 30px;
 
             .brand-info {
+                max-width: 400px;
+
                 .logo-section {
-                    margin-bottom: 40px;
+                    margin-bottom: 35px;
 
                     .brand-title {
                         font-size: 36px;
@@ -657,7 +663,8 @@ onMounted(() => {
         }
 
         .login-panel {
-            width: 420px;
+            flex: 0 0 380px;
+            padding: 40px 50px 40px 15px;
         }
     }
 }
@@ -668,10 +675,14 @@ onMounted(() => {
 
         .info-panel {
             flex: none;
-            height: 40vh;
+            height: 35vh;
             padding: 20px;
+            justify-content: center;
 
             .brand-info {
+                text-align: center;
+                max-width: 100%;
+
                 .logo-section {
                     margin-bottom: 20px;
 
@@ -679,6 +690,7 @@ onMounted(() => {
                         width: 60px;
                         height: 60px;
                         font-size: 28px;
+                        margin: 0 auto 15px;
                     }
 
                     .brand-title {
@@ -698,12 +710,13 @@ onMounted(() => {
                     .feature-item {
                         padding: 10px 15px;
                         font-size: 14px;
+                        border-radius: 15px;
 
-                        .el-icon {
+                        .feature-icon {
                             font-size: 16px;
                         }
 
-                        span {
+                        span:not(.feature-icon) {
                             display: none;
                         }
                     }
@@ -715,6 +728,7 @@ onMounted(() => {
             flex: 1;
             width: 100%;
             padding: 20px;
+            justify-content: center;
 
             .login-box {
                 padding: 30px 25px;

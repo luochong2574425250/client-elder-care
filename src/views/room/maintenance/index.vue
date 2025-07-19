@@ -1,78 +1,144 @@
 <template>
   <div class="room-maintenance">
+    <!-- 页面头部 -->
+    <div class="page-header">
+      <div class="header-content">
+        <div class="header-left">
+          <h2 class="page-title">
+            <el-icon class="title-icon"><Setting /></el-icon>
+            房间维护
+          </h2>
+          <p class="page-description">管理房间维护工作，确保设施设备正常运行</p>
+        </div>
+        <div class="header-right">
+          <el-button type="primary" @click="handleAdd" :icon="Plus">
+            新增维护
+          </el-button>
+        </div>
+      </div>
+    </div>
+
     <!-- 搜索区域 -->
-    <el-card class="search-card">
-      <el-form :inline="true" :model="queryParams" ref="queryForm">
+    <el-card class="search-card" shadow="never">
+      <template #header>
+        <div class="card-header">
+          <el-icon class="header-icon"><Search /></el-icon>
+          <span class="header-title">筛选条件</span>
+        </div>
+      </template>
+      <el-form :inline="true" :model="queryParams" ref="queryForm" class="search-form">
         <el-form-item label="房间号">
           <el-input
             v-model="queryParams.roomNumber"
             placeholder="请输入房间号"
             clearable
             @keyup.enter="handleQuery"
+            class="form-input"
           />
         </el-form-item>
         <el-form-item label="维护状态">
-          <el-select v-model="queryParams.status" placeholder="请选择维护状态" clearable>
+          <el-select v-model="queryParams.status" placeholder="请选择维护状态" clearable class="form-select">
             <el-option label="待处理" :value="0" />
             <el-option label="处理中" :value="1" />
             <el-option label="已完成" :value="2" />
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="handleQuery">
-            <el-icon><Search /></el-icon>查询
+          <el-button type="primary" @click="handleQuery" :icon="Search">
+            查询
           </el-button>
-          <el-button @click="resetQuery">
-            <el-icon><Refresh /></el-icon>重置
-          </el-button>
-          <el-button type="success" @click="handleAdd">
-            <el-icon><Plus /></el-icon>新增维护
+          <el-button @click="resetQuery" :icon="Refresh">
+            重置
           </el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
     <!-- 表格区域 -->
-    <el-card class="table-card">
+    <el-card class="table-card" shadow="never">
       <template #header>
         <div class="card-header">
-          <span>维护记录</span>
-          <el-button type="primary" @click="handleAdd">
-            <el-icon><Plus /></el-icon>新增维护
-          </el-button>
+          <el-icon class="header-icon"><Grid /></el-icon>
+          <span class="header-title">维护记录</span>
+          <el-tag class="total-tag" type="info">共 {{ total }} 条记录</el-tag>
         </div>
       </template>
 
       <el-table
         v-loading="loading"
         :data="maintenanceList"
-        border
-        stripe
+        class="modern-table"
+        style="width: 100%"
+        :header-cell-style="{ background: '#fafafa', color: '#606266' }"
       >
-        <el-table-column type="index" label="序号" width="60" align="center">
+        <el-table-column label="序号" width="70" align="center">
           <template #default="scope">
-            {{ (currentPage - 1) * pageSize + scope.$index + 1 }}
+            <div class="index-cell">
+              {{ (currentPage - 1) * pageSize + scope.$index + 1 }}
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="roomNumber" label="房间号" width="100" align="center" />
-        <el-table-column prop="type" label="维护类型" width="120" align="center">
+
+        <el-table-column prop="roomNumber" label="房间号" width="120" align="center">
           <template #default="scope">
-            <el-tag :type="getMaintenanceTypeTag(scope.row.type)">
+            <div class="room-number">
+              <el-icon class="room-icon"><House /></el-icon>
+              <span>{{ scope.row.roomNumber }}</span>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column prop="type" label="维护类型" width="140" align="center">
+          <template #default="scope">
+            <el-tag :type="getMaintenanceTypeTag(scope.row.type)" size="small">
               {{ getMaintenanceTypeLabel(scope.row.type) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="description" label="维护内容" min-width="200" show-overflow-tooltip />
-        <el-table-column prop="status" label="维护状态" width="100" align="center">
+
+        <el-table-column prop="description" label="维护内容" min-width="200" show-overflow-tooltip>
           <template #default="scope">
-            <el-tag :type="getStatusType(scope.row.status)">
+            <div class="maintenance-content">
+              {{ scope.row.description }}
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column prop="status" label="维护状态" width="120" align="center">
+          <template #default="scope">
+            <el-tag :type="getStatusType(scope.row.status)" size="small">
               {{ getStatusLabel(scope.row.status) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="reportTime" label="报修时间" width="160" align="center" />
-        <el-table-column prop="completeTime" label="完成时间" width="160" align="center" />
-        <el-table-column prop="operator" label="处理人" width="100" align="center" />
+
+        <el-table-column prop="reportTime" label="报修时间" width="160" align="center">
+          <template #default="scope">
+            <div class="time-info">
+              <el-icon class="time-icon"><Clock /></el-icon>
+              <span>{{ formatDateTime(scope.row.reportTime) }}</span>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column prop="completeTime" label="完成时间" width="160" align="center">
+          <template #default="scope">
+            <div class="time-info" v-if="scope.row.completeTime">
+              <el-icon class="time-icon"><Clock /></el-icon>
+              <span>{{ formatDateTime(scope.row.completeTime) }}</span>
+            </div>
+            <span v-else class="no-data">-</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column prop="operator" label="处理人" width="120" align="center">
+          <template #default="scope">
+            <div class="operator-info">
+              <el-icon class="operator-icon"><User /></el-icon>
+              <span>{{ scope.row.operator || '-' }}</span>
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column label="操作" width="200" align="center" fixed="right">
           <template #default="scope">
             <el-button 
@@ -222,7 +288,19 @@
 
 <script setup>
 import { ref, reactive, onMounted, markRaw } from 'vue'
-import { Search, Refresh, Plus } from '@element-plus/icons-vue'
+import {
+  Search,
+  Refresh,
+  Plus,
+  Setting,
+  Grid,
+  House,
+  Clock,
+  User,
+  Edit,
+  View,
+  Delete
+} from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 // 将图标组件标记为非响应式
@@ -359,6 +437,18 @@ const loadRoomOptions = () => {
     value: item.roomNumber,
     label: item.roomNumber
   }))
+}
+
+// 格式化时间
+const formatDateTime = (dateString) => {
+  if (!dateString) return '-'
+  const date = new Date(dateString)
+  return date.toLocaleString('zh-CN', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  })
 }
 
 // 维护类型相关方法
@@ -506,23 +596,186 @@ onMounted(() => {
 <style lang="scss" scoped>
 .room-maintenance {
   padding: 20px;
-  
-  .search-card {
-    margin-bottom: 20px;
-  }
+  background: #f5f7fa;
+  min-height: 100vh;
+}
 
-  .card-header {
+// 页面头部样式
+.page-header {
+  margin-bottom: 24px;
+
+  .header-content {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-  }
-  
-  .table-card {
-    .pagination {
-      margin-top: 20px;
-      display: flex;
-      justify-content: flex-end;
+    align-items: flex-start;
+
+    .header-left {
+      .page-title {
+        display: flex;
+        align-items: center;
+        margin: 0 0 8px 0;
+        font-size: 24px;
+        font-weight: 600;
+        color: #303133;
+
+        .title-icon {
+          margin-right: 12px;
+          color: #e6a23c;
+        }
+      }
+
+      .page-description {
+        margin: 0;
+        color: #909399;
+        font-size: 14px;
+      }
     }
   }
 }
-</style> 
+
+// 卡片头部样式
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: #303133;
+
+  .header-icon {
+    color: #409eff;
+  }
+
+  .total-tag {
+    margin-left: auto;
+  }
+}
+
+// 搜索卡片样式
+.search-card {
+  margin-bottom: 24px;
+  border-radius: 12px;
+  overflow: hidden;
+
+  .search-form {
+    .form-input, .form-select {
+      width: 160px;
+
+      :deep(.el-input__wrapper) {
+        border-radius: 8px;
+        transition: all 0.3s ease;
+
+        &:hover {
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+      }
+    }
+  }
+}
+
+// 表格卡片样式
+.table-card {
+  border-radius: 12px;
+  overflow: hidden;
+
+  .modern-table {
+    .index-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      background: #f0f9ff;
+      color: #409eff;
+      border-radius: 50%;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .room-number {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      justify-content: center;
+
+      .room-icon {
+        color: #409eff;
+      }
+    }
+
+    .maintenance-content {
+      color: #606266;
+      line-height: 1.5;
+    }
+
+    .time-info {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      justify-content: center;
+      font-size: 12px;
+      color: #606266;
+
+      .time-icon {
+        color: #409eff;
+        font-size: 12px;
+      }
+    }
+
+    .operator-info {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      justify-content: center;
+
+      .operator-icon {
+        color: #67c23a;
+        font-size: 14px;
+      }
+    }
+
+    .no-data {
+      color: #c0c4cc;
+      font-style: italic;
+    }
+  }
+
+  .pagination {
+    margin-top: 24px;
+    display: flex;
+    justify-content: center;
+    padding: 20px 0;
+  }
+}
+
+// 响应式设计
+@media (max-width: 768px) {
+  .room-maintenance {
+    padding: 12px;
+  }
+
+  .page-header {
+    .header-content {
+      flex-direction: column;
+      gap: 16px;
+
+      .header-right {
+        width: 100%;
+
+        .el-button {
+          width: 100%;
+        }
+      }
+    }
+  }
+
+  .search-form {
+    .el-form-item {
+      margin-bottom: 16px;
+
+      .form-input, .form-select {
+        width: 100%;
+      }
+    }
+  }
+}
+</style>

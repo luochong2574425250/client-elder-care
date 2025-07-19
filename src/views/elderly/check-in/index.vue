@@ -2,10 +2,11 @@
   <div class="check-in-container">
     <!-- 步骤条 -->
     <el-steps :active="activeStep" finish-status="success" class="steps">
-      <el-step title="基本信息" />
-      <el-step title="健康信息" />
-      <el-step title="房间分配" />
-      <el-step title="护工分配" />
+      <el-step title="基本信息" description="填写老人基本信息" />
+      <el-step title="房间选择" description="选择合适的房间" />
+      <el-step title="护工分配" description="分配专属护工" />
+      <el-step title="费用确认" description="确认费用明细" />
+      <el-step title="完成入住" description="生成入住档案" />
     </el-steps>
 
     <!-- 表单区域 -->
@@ -114,8 +115,63 @@
         </el-form-item>
       </div>
 
-      <!-- 第三步：房间分配 -->
+      <!-- 第二步：房间选择 -->
+      <div v-show="activeStep === 1">
+        <RoomSelection
+          :elderly-info="formData"
+          @room-selected="handleRoomSelected"
+        />
+      </div>
+
+      <!-- 第三步：护工分配 -->
       <div v-show="activeStep === 2">
+        <CaregiverAssignment
+          v-if="selectedRoom"
+          :selected-room="selectedRoom"
+          :elderly-info="formData"
+          @caregiver-selected="handleCaregiverSelected"
+          @change-room="changeRoom"
+        />
+      </div>
+
+      <!-- 第四步：费用确认 -->
+      <div v-show="activeStep === 3">
+        <FeeConfirmation
+          v-if="selectedRoom && selectedCaregiver"
+          :elderly-info="formData"
+          :selected-room="selectedRoom"
+          :selected-caregiver="selectedCaregiver"
+          @confirm-admission="handleConfirmAdmission"
+          @go-back="goBack"
+        />
+      </div>
+
+      <!-- 第五步：完成入住 -->
+      <div v-show="activeStep === 4">
+        <div class="completion-step">
+          <div class="success-icon">
+            <el-icon class="check-icon"><CircleCheckFilled /></el-icon>
+          </div>
+          <h2 class="success-title">入住登记完成</h2>
+          <div class="admission-summary">
+            <p><strong>老人姓名：</strong>{{ formData.name }}</p>
+            <p><strong>房间号：</strong>{{ selectedRoom?.roomNumber }}号房</p>
+            <p><strong>护工：</strong>{{ selectedCaregiver?.name }}</p>
+            <p><strong>入住日期：</strong>{{ formatDate(new Date()) }}</p>
+          </div>
+          <div class="next-steps">
+            <h4>后续安排：</h4>
+            <ul>
+              <li>护工将在今日内与您联系</li>
+              <li>房间钥匙请到前台领取</li>
+              <li>入住档案已生成，可在系统中查看</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- 原有的房间分配内容（暂时保留但隐藏） -->
+      <div v-show="false" style="display: none;">
         <h3>房间分配</h3>
         <el-form-item label="选择楼层">
           <el-radio-group v-model="currentFloor" @change="handleFloorChange">
@@ -304,12 +360,20 @@ import { ElMessage } from 'element-plus'
 import { validateIdCard, formatPhone, parseIdCard } from '@/utils/validate'
 import { submitCheckIn, checkIdCardUnique } from '@/api/elderly'
 import { getRoomByNumber, getRoomsByFloor, getFloorList, updateRoomOccupancy, updateRoomStatus } from '@/api/room'
-import { Search } from '@element-plus/icons-vue'
+import { Search, CircleCheckFilled } from '@element-plus/icons-vue'
 import { getCaregiverList } from '@/api/staff'
+import RoomSelection from '@/components/RoomSelection.vue'
+import CaregiverAssignment from '@/components/CaregiverAssignment.vue'
+import FeeConfirmation from '@/components/FeeConfirmation.vue'
 
 // 当前步骤
 const activeStep = ref(0)
 const formRef = ref(null)
+
+// 新增的状态数据
+const selectedRoom = ref(null)
+const selectedCaregiver = ref(null)
+const admissionData = ref(null)
 
 // 表单数据
 const formData = reactive({
@@ -371,7 +435,6 @@ const healthTags = [
 const currentFloor = ref(1)
 const floors = ref([])
 const rooms = ref([])
-const selectedRoom = ref(null)
 
 // 护工相关数据
 const caregiverSearchKeyword = ref('')
@@ -798,6 +861,51 @@ const resetForm = () => {
   caregiverSearchKeyword.value = ''
   caregivers.value = []
 }
+
+// 新增方法
+const handleRoomSelected = (room) => {
+  selectedRoom.value = room
+  formData.roomId = room.id
+  ElMessage.success(`已选择${room.roomNumber}号房`)
+  nextStep()
+}
+
+const handleCaregiverSelected = (caregiver) => {
+  selectedCaregiver.value = caregiver
+  formData.caregiverId = caregiver.id
+  ElMessage.success(`已分配护工：${caregiver.name}`)
+  nextStep()
+}
+
+const changeRoom = () => {
+  activeStep.value = 1 // 返回房间选择步骤
+  selectedRoom.value = null
+  formData.roomId = null
+}
+
+const handleConfirmAdmission = (data) => {
+  admissionData.value = data
+  // 这里可以调用API提交入住数据
+  console.log('入住数据：', data)
+  ElMessage.success('入住登记成功！')
+  nextStep()
+}
+
+const goBack = () => {
+  if (activeStep.value > 0) {
+    activeStep.value--
+  }
+}
+
+const formatDate = (date) => {
+  return date.toLocaleDateString('zh-CN')
+}
+
+// 完成入住后的操作
+const completeAdmission = () => {
+  // 重置表单或跳转到其他页面
+  ElMessage.success('入住流程已完成')
+}
 </script>
 
 <style lang="scss" scoped>
@@ -995,4 +1103,57 @@ const resetForm = () => {
     }
   }
 }
-</style> 
+
+// 完成入住样式
+.completion-step {
+  text-align: center;
+  padding: 40px 20px;
+
+  .success-icon {
+    margin-bottom: 20px;
+
+    .check-icon {
+      font-size: 64px;
+      color: #67c23a;
+    }
+  }
+
+  .success-title {
+    color: #303133;
+    margin-bottom: 24px;
+  }
+
+  .admission-summary {
+    background: #f5f7fa;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 24px;
+
+    p {
+      margin: 8px 0;
+      font-size: 16px;
+      color: #606266;
+    }
+  }
+
+  .next-steps {
+    text-align: left;
+    max-width: 400px;
+    margin: 0 auto;
+
+    h4 {
+      color: #303133;
+      margin-bottom: 12px;
+    }
+
+    ul {
+      color: #606266;
+
+      li {
+        margin-bottom: 8px;
+        line-height: 1.5;
+      }
+    }
+  }
+}
+</style>

@@ -1,27 +1,59 @@
 import { createStore } from 'vuex'
 
+// 从localStorage恢复用户信息
+const initUserInfo = () => {
+  const token = localStorage.getItem('token')
+  const userRole = localStorage.getItem('userRole')
+  const userId = localStorage.getItem('userId')
+
+  if (token && userRole && userId) {
+    const defaultName = userRole === 'admin' ? '管理员' : '护工'
+    return {
+      id: userId,
+      token: token,
+      role: userRole,
+      realName: defaultName,
+      username: userRole
+    }
+  }
+  return null
+}
+
 export default createStore({
   state: {
     // 用户信息
-    userInfo: null,
+    userInfo: initUserInfo(),
     // 权限信息
     permissions: {
-      // 护工权限
+      // 管理员权限 - 前台接待
+      admin: [
+        'elderly-manage',     // 老人管理
+        'room-manage',        // 房间管理
+        'staff-manage',       // 员工管理
+        'fee-manage',         // 费用管理
+        'system-settings'     // 系统设置
+      ],
+      // 护工权限 - 执行护理
       caregiver: [
-        'daily-care',      // 日常护理
-        'care-records',    // 护理记录
-        'elderly-info',    // 老人信息查看
-        'health-monitor'   // 健康监护
+        'daily-care',         // 日常护理
+        'care-records',       // 护理记录
+        'health-monitor',     // 健康监测
+        'medication-records', // 用药记录
+        'diet-records',       // 饮食记录
+        'task-management'     // 任务管理
+      ],
+      // 护理主管权限 - 计划制定
+      care_planner: [
+        'care-planning',      // 护理方案制定
+        'diet-planning',      // 膳食管理
+        'care-templates',     // 方案模板
+        'quality-monitor'     // 质量监督
       ],
       // 家属权限
       family: [
-        'elderly-info',    // 老人信息查看
-        'health-monitor',  // 健康监护
-        'checkout-apply'   // 退住申请
-      ],
-      // 管理员权限
-      admin: [
-        'all'  // 所有权限
+        'elderly-info',       // 老人信息查看
+        'health-monitor',     // 健康监护
+        'checkout-apply'      // 退住申请
       ]
     },
   },
